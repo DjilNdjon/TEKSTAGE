@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Devis</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 15mm;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: #f5f5f5;
+      margin: 0;
+      padding: 40px 0;
+      color: #000;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 15mm;
+      border-radius: 6px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.08);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Bouton impression */
+    .btn-print {
+      position: fixed;
+      right: 30px;
+      top: 30px;
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: none;
+      background: #000;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      z-index: 1000;
+    }
+
+    .btn-print:hover {
+      background: #333;
+    }
+
+    /* En-tête */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .header-left {
+      font-size: 52px;
+      line-height: 1;
+      font-weight: 300;
+      letter-spacing: 2px;
+    }
+
+    .header-left-tag {
+      margin-top: 10px;
+      font-size: 13px;
+      border: 1px solid #000;
+      border-radius: 16px;
+      display: inline-block;
+      padding: 3px 10px;
+    }
+
+    .header-right {
+      text-align: right;
+    }
+
+    .logo-tekstage {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .logo-tekstage img {
+      width: 120px;
+      height: auto;
+      object-fit: contain;
+    }
+    .logo-tekstage span {
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .dates {
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    .dates span {
+      display: block;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid #000;
+      margin: 16px 0 24px;
+    }
+
+    /* Bloc infos */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+      font-size: 13px;
+    }
+
+    .info-left {
+      max-width: 60%;
+    }
+
+    .info-left div {
+      margin-bottom: 2px;
+    }
+
+    .info-left .name {
+      font-weight: 700;
+    }
+
+    .info-right {
+      text-align: right;
+      max-width: 40%;
+    }
+
+    .info-right-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .info-right-client {
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    /* Tableau devis */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border: 1px solid #000;
+      padding: 8px;
+      vertical-align: top;
+    }
+
+    th {
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .col-desc {
+      width: 55%;
+    }
+    .col-price {
+      width: 15%;
+      text-align: center;
+    }
+    .col-qty {
+      width: 15%;
+      text-align: center;
+    }
+    .col-total {
+      width: 15%;
+      text-align: center;
+    }
+
+    .subtotal-row {
+      margin-top: 8px;
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .subtotal-row span.label {
+      margin-right: 10px;
+    }
+
+    /* Bandeau TOTAL */
+    .total-band {
+      margin-top: 16px;
+      width: 100%;
+      background: #000;
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    /* Termes & signature */
+    .bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-top: 26px;
+      font-size: 12px;
+    }
+
+    .bottom-left-title,
+    .bottom-right-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .signature-line {
+      margin-top: 34px;
+      border-top: 1px solid #000;
+      width: 150px;
+    }
+
+    .footer-merci {
+      margin-top: auto;
+      text-align: center;
+      font-size: 12px;
+      border-top: 1px solid #000;
+      padding-top: 10px;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .page {
+        box-shadow: none;
+        border-radius: 0;
+        margin: 0;
+        width: auto;
+      }
+      .btn-print {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+<button class="btn-print" onclick="window.print()">Imprimer / PDF</button>
+
+<div class="page">
+  <!-- En-tête -->
+  <div class="header-top">
+    <div class="header-left">
+      DEVIS
+      <div class="header-left-tag" id="devis-numero">Devis n°</div>
+    </div>
+    <div class="header-right">
+      <div class="logo-tekstage">
+        <img src="logo.png" alt="TEKSTAGE">
+        <span>Auto-entreprise</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dates -->
+  <div class="dates">
+    <span id="date-devis"><strong>Date du devis :</strong> </span>
+    <span><strong>Validité du devis :</strong> 1 mois</span>
+  </div>
+
+  <hr>
+
+  <!-- Infos émetteur / client -->
+  <div class="info-row">
+    <div class="info-left">
+      <div class="name">GORCE JC</div>
+      <div>TEKSTAGE</div>
+      <div>Auto-entrepreneur</div>
+      <div>SIRET : 81263287500025</div>
+      <div>07.68.14.16.60</div>
+      <div>jcgorce8@gmail.com</div>
+      <div>Rue des Muriers, 83210 Belgentier</div>
+    </div>
+    <div class="info-right">
+      <div class="info-right-title">À L’ATTENTION DE</div>
+      <div id="client-nom" class="info-right-client"></div>
+      <div id="client-tel"></div>
+      <div id="client-adresse"></div>
+    </div>
+  </div>
+
+  <!-- Tableau devis -->
+  <table>
+    <thead>
+      <tr>
+        <th class="col-desc">DESCRIPTION</th>
+        <th class="col-price">PRIX</th>
+        <th class="col-qty">QUANTITÉ</th>
+        <th class="col-total">TOTAL</th>
+      </tr>
+    </thead>
+    <tbody id="devis-rows">
+      <tr>
+        <td id="desc-ligne"></td>
+        <td id="prix-ligne" class="col-price"></td>
+        <td id="qty-ligne" class="col-qty"></td>
+        <td id="total-ligne" class="col-total"></td>
+      </tr>
+      <!-- Lignes vides pour garder la mise en page comme sur ton modèle -->
+      <tr>
+        <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+      </tr>
+      <tr>
+        <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+      </tr>
+      <tr>
+        <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Sous-total -->
+  <div class="subtotal-row">
+    <span class="label">Sous total :</span>
+    <span id="sous-total"></span>
+  </div>
+  <div class="subtotal-row">
+    <span class="label">Acompte :</span>
+    <span id="acompte-total"></span>
+  </div>
+  <div class="subtotal-row">
+    <span class="label">Solde :</span>
+    <span id="solde-total"></span>
+  </div>
+
+  <!-- TOTAL -->
+  <div class="total-band">
+    <div>TOTAL :</div>
+    <div id="total-general"></div>
+  </div>
+
+  <!-- Bas de page -->
+  <div class="bottom-row">
+    <div class="bottom-left">
+      <div class="bottom-left-title">Termes et conditions</div>
+      <div>Le paiement sera dû sous un mois</div>
+      <div>Virement</div>
+      <div>TVA non applicable, art. 293 B du CGI</div>
+    </div>
+    <div class="bottom-right">
+      <div class="bottom-right-title">Signature suivie de la mention<br>“bon pour accord”</div>
+      <div class="signature-line"></div>
+    </div>
+  </div>
+
+  <div class="footer-merci">
+    MERCI DE VOTRE CONFIANCE
+  </div>
+</div>
+
+<script>
+  function formatEuro(val) {
+    const num = Number(val) || 0;
+    return (
+      num.toLocaleString("fr-FR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }) + " \u20ac"
+    );
+  }
+
+  function parseItems(raw) {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function parsePayments(raw) {
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  (function init() {
+    const params = new URLSearchParams(window.location.search);
+
+    const ref = params.get("ref") || "";
+    const date = params.get("date") || "";
+    const datePresta = params.get("datePresta") || "";
+    const datePrestaFin = params.get("datePrestaFin") || "";
+    const descParam = params.get("desc") || "";
+    const montantParam = Number(params.get("montant") || 0) || 0;
+    const acompteParam = Math.max(0, Number(params.get("acompte") || 0) || 0);
+    const payments = parsePayments(params.get("payments"));
+    const clientNom = params.get("clientNom") || "";
+    const clientTel = params.get("clientTel") || "";
+    const clientAdresse = params.get("clientAdresse") || "";
+    const items = parseItems(params.get("items"));
+
+    const numeroEl = document.getElementById("devis-numero");
+    if (numeroEl) numeroEl.textContent = "Devis n\u00b0" + ref;
+
+    const dateEl = document.getElementById("date-devis");
+    if (dateEl) dateEl.innerHTML = "<strong>Date du devis :</strong> " + date;
+
+    const nomEl = document.getElementById("client-nom");
+    const telEl = document.getElementById("client-tel");
+    const adresseEl = document.getElementById("client-adresse");
+    if (nomEl) nomEl.textContent = clientNom;
+    if (telEl) telEl.textContent = clientTel;
+    if (adresseEl) adresseEl.textContent = clientAdresse;
+
+    const rowsEl = document.getElementById("devis-rows");
+    const rows = [];
+    let total = 0;
+    const dateLabel =
+      datePresta && datePrestaFin && datePrestaFin !== datePresta
+        ? `${datePresta} -> ${datePrestaFin}`
+        : datePresta;
+
+    if (items.length) {
+      items.forEach(it => {
+        const qty = Number(it.qty) || 0;
+        const price = Number(it.price) || 0;
+        const lineTotal = qty * price;
+        total += lineTotal;
+        const descWithDate = (it.desc || "") + (dateLabel ? ` (Prestation : ${dateLabel})` : "");
+        rows.push(
+          `<tr><td>${descWithDate}</td><td class="col-price">${formatEuro(
+            price
+          )}</td><td class="col-qty">${String(qty).padStart(
+            2,
+            "0"
+          )}</td><td class="col-total">${formatEuro(lineTotal)}</td></tr>`
+        );
+      });
+    } else if (descParam) {
+      const descWithDate = dateLabel ? `${descParam} (Prestation : ${dateLabel})` : descParam;
+      total = montantParam;
+      rows.push(
+        `<tr><td>${descWithDate}</td><td class="col-price">${formatEuro(
+          montantParam
+        )}</td><td class="col-qty">01</td><td class="col-total">${formatEuro(
+          montantParam
+        )}</td></tr>`
+      );
+    } else {
+      total = montantParam;
+    }
+
+    const minRows = 4;
+    while (rows.length < minRows) {
+      rows.push("<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>");
+    }
+
+    if (rowsEl) rowsEl.innerHTML = rows.join("");
+
+    const sousTotalEl = document.getElementById("sous-total");
+    const acompteEl = document.getElementById("acompte-total");
+    const soldeEl = document.getElementById("solde-total");
+    const totalGeneralEl = document.getElementById("total-general");
+    const paymentsTotal = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const acompte = Math.min(payments.length ? paymentsTotal : acompteParam, total);
+    const solde = Math.max(0, total - acompte);
+    if (sousTotalEl) sousTotalEl.textContent = formatEuro(total);
+    if (acompteEl) acompteEl.textContent = formatEuro(acompte);
+    if (soldeEl) soldeEl.textContent = formatEuro(solde);
+    if (totalGeneralEl) totalGeneralEl.textContent = formatEuro(total);
+  })();
+</script>
+</body>
+</html>

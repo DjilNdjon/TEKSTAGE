@@ -1,0 +1,733 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Auto-Entreprise</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="auth-overlay" class="auth-overlay hidden">
+    <div class="auth-card">
+      <h2>Acc&egrave;s s&eacute;curis&eacute;</h2>
+      <p id="auth-message">D&eacute;finis un mot de passe pour prot&eacute;ger l'app.</p>
+      <form id="auth-form">
+        <label>
+          Identifiant
+          <input type="text" id="auth-username" autocomplete="username" required>
+        </label>
+        <label>
+          Mot de passe
+          <input type="password" id="auth-password" autocomplete="current-password" required>
+        </label>
+        <label id="auth-confirm-block" class="hidden">
+          Confirme le mot de passe
+          <input type="password" id="auth-password-confirm" autocomplete="new-password">
+        </label>
+        <div class="auth-actions">
+          <button type="submit" id="auth-submit">Valider</button>
+          <button type="button" id="auth-logout" class="ghost">D&eacute;connexion</button>
+        </div>
+      </form>
+      <p class="auth-help">Astuce : un code à 6 chiffres suffit pour verrouiller rapidement.</p>
+    </div>
+  </div>
+  <div class="app-container">
+    <aside class="sidebar">
+      <h1 class="logo">
+        <img src="logo.png" alt="TEKSTAGE" class="logo-img">
+        <span>TEKSTAGE</span>
+      </h1>
+      <nav>
+        <ul>
+          <li data-view="dashboard" class="active">Dashboard</li>
+          <li data-view="clients">Clients</li>
+          <li data-view="devis">Devis</li>
+          <li data-view="factures">Factures</li>
+          <li data-view="planning">Calendrier</li>
+          <li data-view="compta">Comptabilit&eacute;</li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <button id="toggle-nav" class="nav-toggle" type="button">? Menu</button>
+      <div class="backup-actions">
+        <button id="export-backup" class="ghost backup-btn" type="button">Exporter</button>
+        <button id="import-backup" class="ghost backup-btn" type="button">Importer</button>
+        <button id="choose-auto-backup-file" class="ghost backup-btn backup-btn-accent" type="button">Fichier auto</button>
+        <input type="file" id="backup-file" accept="application/json,.json" class="is-hidden">
+        <button id="logout-app" class="ghost backup-btn backup-btn-logout" type="button">D&eacute;connexion</button>
+      </div>
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="dashboard-hero">
+          <div>
+            <span class="modal-kicker">TEKSTAGE</span>
+            <h2>Dashboard</h2>
+            <p>Vue d'ensemble de ton activité, de la facturation et des encaissements.</p>
+          </div>
+          <div class="dashboard-hero-metric">
+            <span>CA du mois</span>
+            <strong id="ca-mois">0 €</strong>
+          </div>
+        </div>
+
+        <div class="dashboard-kpis">
+          <div class="dash-kpi is-primary">
+            <span>Chiffre d'affaires année</span>
+            <strong id="ca-annee">0 €</strong>
+            <small>Total des factures enregistrées</small>
+          </div>
+          <div class="dash-kpi">
+            <span>Moyenne par facture</span>
+            <strong id="dash-moy-fac">0 €</strong>
+            <small>Panier moyen facturé</small>
+          </div>
+          <div class="dash-kpi">
+            <span>URSSAF du mois</span>
+            <strong id="dash-urssaf">0 €</strong>
+            <small id="dash-urssaf-base"></small>
+          </div>
+        </div>
+
+        <div class="dashboard-stats">
+          <div class="dash-stat">
+            <h3>Options ouvertes</h3>
+            <p id="nb-devis">0</p>
+          </div>
+          <div class="dash-stat">
+            <h3>Factures émises</h3>
+            <p id="nb-factures">0</p>
+          </div>
+          <div class="dash-stat is-paid">
+            <h3>Factures payées</h3>
+            <p id="nb-factures-payees">0</p>
+          </div>
+          <div class="dash-stat is-unpaid">
+            <h3>Factures non payées</h3>
+            <p id="nb-factures-non-payees">0</p>
+          </div>
+          <div class="dash-stat is-alert">
+            <h3>Factures en retard</h3>
+            <p id="dash-retard-count">0</p>
+          </div>
+        </div>
+
+        <div class="dashboard-panel chart-card">
+          <div class="panel-head">
+            <div>
+              <h3>Chiffre d'affaires par mois</h3>
+              <p>Répartition payée et en attente sur l'année.</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="dot paid"></span>Payées</span>
+              <span class="legend-item"><span class="dot unpaid"></span>Non payées</span>
+            </div>
+          </div>
+          <div id="ca-chart" class="bar-chart"></div>
+        </div>
+
+        <div class="dashboard-lists">
+          <div class="dashboard-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Clients les plus fréquents</h3>
+                <p>Top clients par nombre de factures.</p>
+              </div>
+            </div>
+            <ul id="dash-top-clients" class="list dash-list"></ul>
+          </div>
+
+          <div class="dashboard-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Factures en retard</h3>
+                <p>Factures non payées de plus de 30 jours.</p>
+              </div>
+            </div>
+            <ul id="dash-retard-list" class="list dash-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIENTS -->
+      <section id="view-clients" class="view">
+        <div class="section-head">
+          <div>
+            <h2>Clients</h2>
+            <p>Contacts utilisés pour les devis et factures.</p>
+          </div>
+          <button type="button" id="open-client-modal" class="btn-primary-action">Nouveau client</button>
+        </div>
+
+        <div class="client-toolbar">
+          <input type="text" id="client-search" placeholder="Rechercher un client (nom, email, téléphone, adresse)">
+          <div class="client-summary">
+            <span><strong id="clients-count">0</strong> clients</span>
+          </div>
+        </div>
+
+        <div id="client-modal" class="modal-overlay is-hidden" aria-hidden="true">
+          <div class="modal-panel client-modal-panel" role="dialog" aria-modal="true" aria-labelledby="client-modal-title">
+            <div class="modal-head">
+              <div>
+                <span class="modal-kicker">TEKSTAGE</span>
+                <h3 id="client-modal-title">Nouveau client</h3>
+                <p>Coordonnées utilisées pour les devis et factures.</p>
+              </div>
+              <button type="button" id="close-client-modal" class="modal-close" aria-label="Fermer">X</button>
+            </div>
+
+            <form id="client-form" class="form-inline client-form">
+              <div class="modal-section">
+                <div class="modal-section-title">
+                  <span>01</span>
+                  <strong>Coordonnées</strong>
+                </div>
+                <div class="client-field-grid">
+                  <label>
+                    Nom du client
+                    <input type="text" id="client-nom" placeholder="Nom du client" required>
+                  </label>
+                  <label>
+                    Adresse mail
+                    <input type="email" id="client-email" placeholder="Email">
+                  </label>
+                  <label>
+                    Téléphone
+                    <input type="tel" id="client-telephone" placeholder="Téléphone">
+                  </label>
+                  <label>
+                    Adresse
+                    <input type="text" id="client-adresse" placeholder="Adresse">
+                  </label>
+                </div>
+              </div>
+              <div class="form-actions modal-actions">
+                <button type="submit" id="client-submit">Ajouter</button>
+                <button type="button" id="cancel-client-edit" class="btn-secondary">Fermer</button>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div id="clients-grid" class="clients-grid"></div>
+        <div id="client-detail-modal" class="modal-overlay is-hidden" aria-hidden="true">
+          <div class="modal-panel client-detail-panel" role="dialog" aria-modal="true" aria-labelledby="client-detail-title">
+            <div class="modal-head">
+              <div>
+                <span class="modal-kicker">FICHE CLIENT</span>
+                <h3 id="client-detail-title">Client</h3>
+                <p id="client-detail-subtitle">Historique, réservations et suivi financier.</p>
+              </div>
+              <button type="button" id="close-client-detail" class="modal-close" aria-label="Fermer">X</button>
+            </div>
+            <div id="client-detail-content" class="client-detail-content"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DEVIS -->
+      <section id="view-devis" class="view">
+        <div class="section-head">
+          <div>
+            <h2>Devis</h2>
+            <p>Préparation, suivi et transformation en facture.</p>
+          </div>
+          <button type="button" id="open-devis-modal" class="btn-primary-action">Nouveau devis</button>
+        </div>
+
+        <div id="devis-modal" class="modal-overlay is-hidden" aria-hidden="true">
+          <div class="modal-panel devis-modal-panel" role="dialog" aria-modal="true" aria-labelledby="devis-modal-title">
+            <div class="modal-head">
+              <div>
+                <span class="modal-kicker">TEKSTAGE</span>
+                <h3 id="devis-modal-title">Nouveau devis</h3>
+                <p>Informations commerciales et lignes de prestation.</p>
+              </div>
+              <button type="button" id="close-devis-modal" class="modal-close" aria-label="Fermer">X</button>
+            </div>
+
+            <form id="devis-form" class="form-block devis-form">
+              <div class="modal-section">
+                <div class="modal-section-title">
+                  <span>01</span>
+                  <strong>Informations</strong>
+                </div>
+                <div class="devis-field-grid">
+                  <label>
+                    Client
+                    <select id="devis-client" required></select>
+                  </label>
+                  <label>
+                    Référence devis
+                    <input type="text" id="devis-ref" placeholder="DEV-2025-001" required>
+                  </label>
+                  <label>
+                    Date
+                    <input type="date" id="devis-date" required>
+                  </label>
+                  <label>
+                    Début prestation
+                    <input type="date" id="devis-date-presta">
+                  </label>
+                  <label>
+                    Fin prestation
+                    <input type="date" id="devis-date-presta-fin">
+                  </label>
+                </div>
+              </div>
+
+              <div class="modal-section">
+                <div class="modal-section-title">
+                  <span>02</span>
+                  <strong>Lignes de devis</strong>
+                </div>
+                <div class="items-block devis-lines-block">
+                  <div class="items-inline line-composer">
+                    <label>
+                      Désignation
+                      <input type="text" id="devis-item-desc" placeholder="Ex: Prestation DJ">
+                    </label>
+                    <label>
+                      Qté
+                      <input type="number" id="devis-item-qty" step="1" min="1" value="1">
+                    </label>
+                    <label>
+                      Prix unitaire
+                      <input type="number" id="devis-item-price" step="0.01" min="0">
+                    </label>
+                    <button type="button" id="add-devis-item">Ajouter la ligne</button>
+                  </div>
+                  <div class="items-table devis-items-table" id="devis-items-preview"></div>
+                  <div class="items-total devis-total-box">
+                    <span>Total HT</span>
+                    <strong id="devis-items-total">0 EUR</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="modal-section">
+                <div class="modal-section-title">
+                  <span>03</span>
+                  <strong>Acompte & solde</strong>
+                </div>
+                <div class="payment-grid payment-grid-editor">
+                  <label>
+                    Date versement
+                    <input type="date" id="devis-payment-date">
+                  </label>
+                  <label>
+                    Montant versement
+                    <input type="number" id="devis-acompte" step="0.01" min="0" value="0">
+                  </label>
+                  <label>
+                    Note
+                    <input type="text" id="devis-payment-note" placeholder="Ex: acompte, 2e versement">
+                  </label>
+                  <button type="button" id="add-devis-payment">Ajouter le versement</button>
+                  <div class="payment-preview">
+                    <span>Solde restant</span>
+                    <strong id="devis-solde-preview">0 EUR</strong>
+                  </div>
+                </div>
+                <div class="payments-list" id="devis-payments-preview"></div>
+              </div>
+
+              <div class="form-actions modal-actions">
+                <button type="submit" id="devis-submit">Enregistrer le devis</button>
+                <button type="button" id="cancel-devis-edit" class="btn-secondary">
+                  Annuler
+                </button>
+              </div>
+            </form>
+            </div>
+        </div>
+
+        <div class="devis-toolbar">
+          <input type="text" id="devis-search" placeholder="Rechercher un devis (ref, client, description)">
+          <div class="devis-summary">
+            <span><strong id="devis-count">0</strong> devis</span>
+            <span><strong id="devis-total">0 EUR</strong> total</span>
+            <span><strong id="devis-open-count">0</strong> options</span>
+          </div>
+          <button type="button" id="export-devis">Exporter les devis (CSV)</button>
+        </div>
+        <div class="table-filter-pills" id="devis-status-filters">
+          <button type="button" class="active" data-devis-status="all">Tous</button>
+          <button type="button" data-devis-status="option">Option</button>
+          <button type="button" data-devis-status="reservation">Réservation</button>
+          <button type="button" data-devis-status="transformed">Transformé</button>
+          <button type="button" data-devis-status="cancelled">Annulé</button>
+        </div>
+
+        <div class="devis-list-wrap">
+          <table class="table devis-table">
+            <thead>
+              <tr>
+                <th><button type="button" class="table-sort" data-table-sort="devis" data-sort-key="ref">Devis</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="devis" data-sort-key="client">Client</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="devis" data-sort-key="datePresta">Dates</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="devis" data-sort-key="montant">Montant</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="devis" data-sort-key="status">Statut</button></th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="devis-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FACTURES -->
+      <section id="view-factures" class="view">
+        <div class="section-head">
+          <div>
+            <h2>Factures</h2>
+            <p>Suivi par date de prestation, paiement et montant.</p>
+          </div>
+          <button type="button" id="open-facture-modal" class="btn-primary-action">Nouvelle facture</button>
+        </div>
+
+        <div id="facture-modal" class="modal-overlay is-hidden" aria-hidden="true">
+          <div class="modal-panel facture-modal-panel" role="dialog" aria-modal="true" aria-labelledby="facture-modal-title">
+            <div class="modal-head">
+              <div>
+                <span class="modal-kicker">TEKSTAGE</span>
+                <h3 id="facture-modal-title">Nouvelle facture</h3>
+                <p>Informations de facturation et lignes de prestation.</p>
+              </div>
+              <button type="button" id="close-facture-modal" class="modal-close" aria-label="Fermer">X</button>
+            </div>
+
+            <form id="facture-form" class="form-block facture-form">
+              <div class="modal-section">
+                <div class="modal-section-title">
+                  <span>01</span>
+                  <strong>Informations</strong>
+                </div>
+                <div class="devis-field-grid">
+                  <label>
+                    Client
+                    <select id="facture-client" required></select>
+                  </label>
+                  <label>
+                    Référence facture
+                    <input type="text" id="facture-ref" placeholder="FAC-2025-001" required>
+                  </label>
+                  <label>
+                    Date
+                    <input type="date" id="facture-date" required>
+                  </label>
+                  <label>
+                    Date prestation
+                    <input type="date" id="facture-date-presta">
+                  </label>
+                </div>
+              </div>
+
+              <div class="modal-section">
+                <div class="modal-section-title">
+                  <span>02</span>
+                  <strong>Lignes de facture</strong>
+                </div>
+                <div class="items-block devis-lines-block">
+                  <div class="items-inline line-composer">
+                    <label>
+                      Désignation
+                      <input type="text" id="facture-item-desc" placeholder="Ex: Prestation DJ">
+                    </label>
+                    <label>
+                      Qté
+                      <input type="number" id="facture-item-qty" step="1" min="1" value="1">
+                    </label>
+                    <label>
+                      Prix unitaire
+                      <input type="number" id="facture-item-price" step="0.01" min="0">
+                    </label>
+                    <button type="button" id="add-facture-item">Ajouter la ligne</button>
+                  </div>
+                  <div class="items-table devis-items-table" id="facture-items-preview"></div>
+                  <div class="items-total devis-total-box">
+                    <span>Total TTC</span>
+                    <strong id="facture-items-total">0 EUR</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="modal-section">
+                <div class="modal-section-title">
+                  <span>03</span>
+                  <strong>Acompte & solde</strong>
+                </div>
+                <div class="payment-grid payment-grid-editor">
+                  <label>
+                    Date versement
+                    <input type="date" id="facture-payment-date">
+                  </label>
+                  <label>
+                    Montant versement
+                    <input type="number" id="facture-acompte" step="0.01" min="0" value="0">
+                  </label>
+                  <label>
+                    Note
+                    <input type="text" id="facture-payment-note" placeholder="Ex: acompte, solde">
+                  </label>
+                  <button type="button" id="add-facture-payment">Ajouter le versement</button>
+                  <div class="payment-preview">
+                    <span>Solde restant</span>
+                    <strong id="facture-solde-preview">0 EUR</strong>
+                  </div>
+                </div>
+                <div class="payments-list" id="facture-payments-preview"></div>
+              </div>
+
+              <div class="form-actions modal-actions">
+                <button type="submit" id="facture-submit">Enregistrer la facture</button>
+                <button type="button" id="cancel-facture-edit" class="btn-secondary">
+                  Annuler
+                </button>
+              </div>
+            </form>
+            </div>
+        </div>
+
+        <div class="factures-toolbar">
+          <input type="text" id="facture-search" placeholder="Rechercher une facture (ref, client, description)">
+          <div class="factures-summary">
+            <span><strong id="factures-count">0</strong> factures</span>
+            <span><strong id="factures-paid-total">0 EUR</strong> encaissé</span>
+            <span><strong id="factures-unpaid-total">0 EUR</strong> solde</span>
+          </div>
+        </div>
+        <div class="table-filter-pills" id="facture-status-filters">
+          <button type="button" class="active" data-facture-status="all">Toutes</button>
+          <button type="button" data-facture-status="a_envoyer">À envoyer</button>
+          <button type="button" data-facture-status="envoyee">Envoyée</button>
+          <button type="button" data-facture-status="payee">Payée</button>
+          <button type="button" data-facture-status="en_retard">En retard</button>
+        </div>
+        <div id="factures-filter-info"></div>
+
+        <div class="factures-list-wrap">
+          <table class="table factures-table">
+            <thead>
+              <tr>
+                <th><button type="button" class="table-sort" data-table-sort="factures" data-sort-key="ref">Facture</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="factures" data-sort-key="client">Client</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="factures" data-sort-key="datePresta">Dates</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="factures" data-sort-key="montant">Montant</button></th>
+                <th><button type="button" class="table-sort" data-table-sort="factures" data-sort-key="status">Statut</button></th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="factures-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+            <!-- PLANNING -->
+      <section id="view-planning" class="view">
+        <h2>Calendrier de prestations</h2>
+        <div class="actions planning-actions-bar">
+          <div class="view-switch">
+            <button type="button" data-mode="month" class="btn-cal-view active">Mois</button>
+            <button type="button" data-mode="week" class="btn-cal-view">Semaine</button>
+            <button type="button" data-mode="day" class="btn-cal-view">Jour</button>
+          </div>
+          <div class="calendar-nav">
+            <button type="button" id="cal-prev">&lt;</button>
+            <span id="cal-label"></span>
+            <button type="button" id="cal-next">&gt;</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <span class="badge type-prestation">Prestation</span>
+          <span class="badge type-seminaire">Seminaire</span>
+          <span class="badge type-spectacle">Spectacle</span>
+          <span class="badge type-autre">Autre</span>
+        </div>
+
+        <form id="prestation-form" class="form-inline">
+          <input type="date" id="prestation-date" required>
+          <input type="text" id="prestation-intitule" placeholder="Intitule de la prestation" required>
+          <input type="text" id="prestation-client" placeholder="Client (ou choisir plus tard)">
+          <select id="prestation-type">
+            <option value="prestation">Prestation</option>
+            <option value="seminaire">Seminaire</option>
+            <option value="spectacle">Spectacle</option>
+            <option value="autre">Autre</option>
+          </select>
+          <input type="text" id="prestation-notes" placeholder="Notes / infos importantes">
+          <button type="submit">Ajouter</button>
+        </form>
+
+        <div id="calendar-container" class="calendar"></div>
+        <div id="planning-list" class="list"></div>
+      </section>      <!-- COMPTA -->
+      <section id="view-compta" class="view">
+        <div class="dashboard-hero compta-hero">
+          <div>
+            <span class="modal-kicker">TEKSTAGE</span>
+            <h2>Comptabilit&eacute;</h2>
+            <p>Résumé fiscal basé sur les factures enregistrées.</p>
+          </div>
+          <div class="dashboard-hero-metric">
+            <span>Net annuel estimé</span>
+            <strong id="compta-net-annuel">0 €</strong>
+          </div>
+        </div>
+
+        <div class="dashboard-kpis compta-kpis">
+          <div class="dash-kpi is-primary">
+            <span>CA total</span>
+            <strong id="compta-ca-total">0 €</strong>
+            <small>Base annuelle facturée</small>
+          </div>
+          <div class="dash-kpi">
+            <span>CA payé</span>
+            <strong id="compta-ca-payee">0 €</strong>
+            <small>Encaissements confirmés</small>
+          </div>
+          <div class="dash-kpi">
+            <span>CA en attente</span>
+            <strong id="compta-ca-attente">0 €</strong>
+            <small>Factures non payées</small>
+          </div>
+        </div>
+
+        <div class="dashboard-stats compta-stats">
+          <div class="dash-stat is-paid">
+            <h3>Taux de paiement</h3>
+            <p id="compta-taux-payee">0%</p>
+          </div>
+          <div class="dash-stat">
+            <h3>Moyenne par facture</h3>
+            <p id="compta-moyenne">0 €</p>
+          </div>
+          <div class="dash-stat">
+            <h3>Nombre de factures</h3>
+            <p id="compta-nb-factures">0</p>
+          </div>
+        </div>
+
+        <div class="compta-panels">
+          <div class="dashboard-panel compta-panel is-wide">
+            <div class="panel-head">
+              <div>
+                <h3>Déclaration URSSAF</h3>
+                <p>Suivi mensuel du CA payé, en attente et du volume de factures.</p>
+              </div>
+            </div>
+          <table class="table compta-table">
+            <thead>
+              <tr>
+                <th>Mois</th>
+                <th>Total</th>
+                <th>Payé</th>
+                <th>En attente</th>
+                <th>Nb factures</th>
+              </tr>
+            </thead>
+            <tbody id="compta-mensuel-body"></tbody>
+          </table>
+        </div>
+
+          <div class="dashboard-panel compta-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Taxes URSSAF</h3>
+                <p>Calcul au taux de 10.55%.</p>
+              </div>
+            </div>
+          <table class="table compta-table">
+            <thead>
+              <tr>
+                <th>Mois</th>
+                <th>Base</th>
+                <th>Taxe (10.55%)</th>
+              </tr>
+            </thead>
+            <tbody id="compta-ursa-body"></tbody>
+          </table>
+        </div>
+
+          <div class="dashboard-panel compta-panel">
+            <div class="panel-head">
+              <div>
+                <h3>Impôt sur le revenu</h3>
+                <p>Estimation au taux de 12%.</p>
+              </div>
+            </div>
+          <table class="table compta-table">
+            <thead>
+              <tr>
+                <th>Mois</th>
+                <th>Base</th>
+                <th>Impôt (12%)</th>
+              </tr>
+            </thead>
+            <tbody id="compta-ir-body"></tbody>
+          </table>
+        </div>
+
+          <div class="dashboard-panel compta-panel is-wide">
+            <div class="panel-head">
+              <div>
+                <h3>Récap net</h3>
+                <p>CA moins URSSAF et impôt sur le revenu.</p>
+              </div>
+            </div>
+          <table class="table compta-table">
+            <thead>
+              <tr>
+                <th>Mois</th>
+                <th>CA</th>
+                <th>URSSAF</th>
+                <th>IR</th>
+                <th>Net</th>
+              </tr>
+            </thead>
+            <tbody id="compta-net-body"></tbody>
+          </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="option-confirm-modal" class="modal-overlay is-hidden" aria-hidden="true">
+    <div class="modal-panel confirm-modal-panel" role="dialog" aria-modal="true" aria-labelledby="option-confirm-title">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">TEKSTAGE</span>
+          <h3 id="option-confirm-title">Valider l'option</h3>
+          <p id="option-confirm-text">Confirmer cette option dans le calendrier.</p>
+        </div>
+        <button type="button" id="option-confirm-close" class="modal-close" aria-label="Fermer">X</button>
+      </div>
+      <div class="confirm-modal-body">
+        <div class="confirm-icon">OK</div>
+        <div>
+          <strong>Passer cette option en validée ?</strong>
+          <p>Elle apparaîtra en vert dans le calendrier.</p>
+        </div>
+      </div>
+      <div class="form-actions modal-actions confirm-actions">
+        <button type="button" id="option-confirm-yes">Valider l'option</button>
+        <button type="button" id="option-confirm-no" class="btn-secondary">Annuler</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="firebase-config.js"></script>
+  <script type="module" src="firebase-sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
+
+
